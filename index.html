@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1b2030">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>밥값 내기 게임 모음</title>
+  <style>
+    :root {
+      --bg: #12151e;
+      --surface: #1b2030;
+      --surface-2: #242b40;
+      --ink: #f7f4ee;
+      --muted: #9da6bc;
+      --line: #2f3852;
+      --gold: #f5b942;
+      --gold-deep: #c98617;
+      --danger: #ff5454;
+      --ok: #3ad29f;
+      --accent: #5b8cff;
+      --shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background: radial-gradient(circle at top, #1f2740 0%, #10131b 65%);
+      color: var(--ink);
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      font-size: 16px;
+      overflow-x: hidden;
+    }
+    body { padding: 14px 12px calc(36px + env(safe-area-inset-bottom)); }
+    .app { max-width: 720px; margin: 0 auto; }
+
+    .header {
+      text-align: center;
+      padding: 12px 10px 8px;
+    }
+    h1 {
+      margin: 0;
+      font-family: "Jua", "Pretendard", sans-serif;
+      font-size: 1.7rem;
+      letter-spacing: -0.01em;
+      color: var(--gold);
+      text-shadow: 0 2px 12px rgba(245, 185, 66, 0.25);
+    }
+    .subtitle {
+      margin: 4px 0 0;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    /* Players Bar */
+    .players-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin: 10px 0 12px;
+      box-shadow: var(--shadow);
+    }
+    .players-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 8px;
+    }
+    .players-label { font-size: 0.86rem; font-weight: 700; color: var(--muted); }
+    .chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface-2); border: 1px solid var(--line);
+      color: var(--ink); border-radius: 999px;
+      padding: 6px 10px 6px 12px; font-size: 0.9rem; font-weight: 700;
+    }
+    .chip button {
+      border: none; background: rgba(255,255,255,0.12); color: var(--ink);
+      width: 22px; height: 22px; border-radius: 50%; font-size: 0.85rem;
+      cursor: pointer; padding: 0; line-height: 1;
+    }
+    .add-row { display: flex; gap: 8px; }
+    .input {
+      flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px;
+      border-radius: 12px; border: 1px solid var(--line);
+      background: #141824; color: var(--ink); font: inherit; font-size: 0.95rem;
+    }
+
+    /* Tabs */
+    .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 12px; }
+    .tab {
+      min-height: 48px; padding: 6px 1px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--surface);
+      color: var(--muted); font: inherit; font-size: 0.72rem; font-weight: 800;
+      cursor: pointer; transition: transform 0.12s, background 0.15s;
+      white-space: nowrap;
+    }
+    .tab:active { transform: scale(0.96); }
+    .tab.active {
+      background: linear-gradient(135deg, #f5b942, #e0911b);
+      color: #1c1304; border-color: #f5b942;
+      box-shadow: 0 6px 18px rgba(245, 185, 66, 0.28);
+    }
+
+    /* Stage */
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 16px 14px 18px;
+      box-shadow: var(--shadow);
+      min-height: 360px;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 48px; padding: 10px 18px; border-radius: 14px;
+      border: none; font: inherit; font-size: 1rem; font-weight: 800;
+      cursor: pointer; transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-gold {
+      background: linear-gradient(135deg, #f7c552, #dd8f14);
+      color: #1e1403; box-shadow: 0 6px 18px rgba(245, 185, 66, 0.3);
+    }
+    .btn-danger {
+      background: linear-gradient(135deg, #ff6b6b, #d93838);
+      color: #fff; box-shadow: 0 6px 18px rgba(255, 84, 84, 0.3);
+    }
+    .btn-ghost {
+      background: var(--surface-2); color: var(--ink); border: 1px solid var(--line);
+    }
+    .controls { display: flex; justify-content: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+
+    /* Winner Banner */
+    .result-banner {
+      margin-top: 14px; padding: 14px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(245, 185, 66, 0.2), rgba(255, 84, 84, 0.18));
+      border: 1.5px solid var(--gold); text-align: center;
+      animation: popIn 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+    .result-title { font-size: 0.85rem; font-weight: 700; color: var(--gold); }
+    .result-name {
+      margin-top: 4px; font-family: "Jua", "Pretendard", sans-serif;
+      font-size: 1.65rem; color: #fff;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Game 1: Bomb Circle */
+    .bomb-arena {
+      position: relative; width: 100%; max-width: 340px; height: 310px;
+      margin: 4px auto 0;
+    }
+    .bomb-center {
+      position: absolute; left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      width: 104px; height: 104px; border-radius: 50%;
+      background: radial-gradient(circle, #2d344a, #151924);
+      border: 2px solid var(--line);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: transform 0.15s;
+    }
+    .bomb-icon { font-size: 2.9rem; line-height: 1; transition: transform 0.08s; }
+    .bomb-icon.tick { animation: shake 0.16s infinite; }
+    .bomb-icon.boom { transform: scale(1.65); }
+    .bomb-timer { font-size: 0.78rem; color: var(--gold); font-weight: 800; margin-top: 4px; }
+    @keyframes shake {
+      0%, 100% { transform: rotate(-10deg) scale(1.08); }
+      50% { transform: rotate(10deg) scale(1.16); }
+    }
+    .player-node {
+      position: absolute; transform: translate(-50%, -50%);
+      min-width: 70px; padding: 8px 10px; border-radius: 14px;
+      background: var(--surface-2); border: 2px solid var(--line);
+      text-align: center; font-weight: 800; font-size: 0.9rem;
+      transition: transform 0.1s, background 0.1s, border-color 0.1s, box-shadow 0.1s;
+      white-space: nowrap;
+    }
+    .player-node.holding {
+      background: #ff5454; border-color: #ffe08a; color: #fff;
+      transform: translate(-50%, -50%) scale(1.16);
+      box-shadow: 0 0 22px rgba(255, 84, 84, 0.75);
+      z-index: 3;
+    }
+    .player-node.exploded {
+      background: linear-gradient(135deg, #ff3b3b, #ff9900);
+      border-color: #fff; color: #fff;
+      transform: translate(-50%, -50%) scale(1.24);
+      box-shadow: 0 0 32px rgba(255, 130, 0, 0.9);
+      z-index: 4;
+    }
+
+    /* Game 2: Horse Race */
+    .race-mode {
+      display: flex; justify-content: center; gap: 8px; margin-bottom: 10px;
+    }
+    .pill-toggle {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
+      background: var(--surface-2); color: var(--muted); font: inherit;
+      font-size: 0.84rem; font-weight: 700; cursor: pointer;
+    }
+    .pill-toggle.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .track {
+      background: #173623;
+      border: 2px solid #2e6b44;
+      border-radius: 16px;
+      padding: 10px 12px 10px 8px;
+      position: relative;
+    }
+    .finish-line {
+      position: absolute; top: 6px; bottom: 6px; right: 26px; width: 8px;
+      background: repeating-linear-gradient(
+        180deg, #fff 0 8px, #1a1a1a 8px 16px
+      );
+      border-radius: 2px;
+      opacity: 0.9;
+    }
+    .lane {
+      position: relative; height: 48px;
+      border-bottom: 1px dashed rgba(255,255,255,0.22);
+      display: flex; align-items: center;
+    }
+    .lane:last-child { border-bottom: none; }
+    .lane-name {
+      position: absolute; left: 4px; top: 2px;
+      font-size: 0.72rem; font-weight: 800; color: rgba(255,255,255,0.85);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.6);
+      z-index: 2;
+    }
+    .horse {
+      position: absolute; left: 0%; top: 14px;
+      display: inline-flex; align-items: center; gap: 4px;
+      transition: left 0.12s linear;
+      z-index: 3;
+    }
+    .horse-sprite {
+      display: inline-block; font-size: 1.7rem; line-height: 1;
+      transform: scaleX(-1);
+    }
+    .horse.gallop .horse-sprite { animation: gallop 0.28s infinite alternate; }
+    @keyframes gallop {
+      from { transform: scaleX(-1) translateY(0px) rotate(-4deg); }
+      to { transform: scaleX(-1) translateY(-5px) rotate(6deg); }
+    }
+    .horse-tag {
+      font-size: 0.7rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+      color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    }
+
+    /* Game 3: Credit Card Pick with Reaching Hand */
+    .table-felt {
+      position: relative;
+      background: radial-gradient(circle at center, #20573e 0%, #113224 100%);
+      border: 3px solid #6b4b2a;
+      border-radius: 18px;
+      padding: 18px 10px 64px;
+      min-height: 300px;
+      overflow: hidden;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      position: relative;
+      z-index: 2;
+    }
+    .cc {
+      position: relative;
+      border-radius: 12px;
+      padding: 10px 11px;
+      aspect-ratio: 1.586 / 1;
+      display: flex; flex-direction: column; justify-content: space-between;
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.42), inset 0 1px 0 rgba(255,255,255,0.28);
+      border: 1px solid rgba(255,255,255,0.22);
+      transition: transform 0.35s cubic-bezier(0.2, 1.3, 0.4, 1), box-shadow 0.25s, opacity 0.25s;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .cc::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(125deg, rgba(255,255,255,0.22) 0%, transparent 45%, rgba(0,0,0,0.18) 100%);
+      pointer-events: none;
+    }
+    .cc-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; position: relative; z-index: 1; }
+    .cc-bank { font-size: 0.65rem; font-weight: 800; letter-spacing: 0.06em; opacity: 0.92; text-transform: uppercase; }
+    .cc-nfc { font-size: 0.72rem; opacity: 0.8; }
+    .cc-chip {
+      width: 26px; height: 19px; border-radius: 4px;
+      background: linear-gradient(135deg, #f7df94 0%, #c99b2e 55%, #f3d16f 100%);
+      border: 1px solid rgba(0,0,0,0.3);
+      position: relative; z-index: 1;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35);
+    }
+    .cc-chip::before {
+      content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,0.28);
+    }
+    .cc-chip::after {
+      content: ""; position: absolute; top: 0; bottom: 0; left: 36%; width: 1px; background: rgba(0,0,0,0.28);
+    }
+    .cc-num {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 0.62rem; letter-spacing: 0.08em; opacity: 0.88;
+      position: relative; z-index: 1;
+      text-shadow: 0 1px 1px rgba(0,0,0,0.4);
+    }
+    .cc-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 4px; position: relative; z-index: 1; }
+    .cc-name {
+      font-size: 0.92rem; font-weight: 900; letter-spacing: 0.02em;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.55);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .cc-brand { font-size: 0.6rem; font-weight: 900; font-style: italic; opacity: 0.95; }
+    .cc.hovering {
+      transform: translateY(-6px) scale(1.04);
+      box-shadow: 0 0 22px rgba(255, 220, 120, 0.85), 0 12px 24px rgba(0,0,0,0.45);
+      border-color: #ffe28a;
+    }
+    .cc.picked {
+      transform: translateY(-18px) rotate(-4deg) scale(1.09);
+      box-shadow: 0 0 34px rgba(255, 210, 90, 0.98), 0 18px 34px rgba(0,0,0,0.65);
+      border: 2px solid #fff3b8;
+      z-index: 6;
+    }
+    .cc.dimmed { opacity: 0.42; transform: scale(0.95); }
+
+    /* Animated Reaching Hand */
+    .hand-actor {
+      position: absolute;
+      left: 50%; top: 120%;
+      transform: translate(-50%, -50%);
+      font-size: 3.3rem;
+      line-height: 1;
+      z-index: 10;
+      pointer-events: none;
+      filter: drop-shadow(0 8px 14px rgba(0,0,0,0.55));
+      transition: left 0.36s cubic-bezier(0.25, 0.9, 0.3, 1), top 0.36s cubic-bezier(0.25, 0.9, 0.3, 1), transform 0.22s ease;
+      opacity: 0;
+    }
+    .hand-actor.show { opacity: 1; }
+    .hand-actor.grab { transform: translate(-50%, -44%) scale(0.92) rotate(-8deg); }
+
+    /* Game 4: Ladder */
+    .ladder-wrap {
+      background: #141824; border: 1px solid var(--line); border-radius: 16px;
+      padding: 10px 6px;
+    }
+    .ladder-names { display: grid; gap: 4px; margin-bottom: 6px; }
+    .ladder-btn {
+      min-height: 44px; padding: 6px 2px; border-radius: 12px;
+      border: 2px solid var(--gold); background: rgba(245, 185, 66, 0.16);
+      color: #fff; font: inherit; font-size: 0.9rem; font-weight: 800;
+      cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      box-shadow: 0 3px 10px rgba(245, 185, 66, 0.18);
+    }
+    .ladder-btn.active { background: var(--gold); color: #1c1304; border-color: var(--gold); opacity: 0.85; box-shadow: none; }
+    .ladder-outcomes { display: grid; gap: 4px; margin-top: 6px; }
+    .ladder-end {
+      min-height: 38px; display: flex; align-items: center; justify-content: center;
+      border-radius: 10px; font-size: 0.78rem; font-weight: 800;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--line);
+    }
+    .ladder-end.hit {
+      background: linear-gradient(135deg, #ff5454, #f59e0b); color: #fff; border-color: #ffe28a;
+    }
+    .ladder-svg { display: block; width: 100%; height: 220px; }
+
+    /* Game 5: Russian Roulette */
+    .rr-turn {
+      text-align: center; font-size: 0.95rem; font-weight: 800; margin-bottom: 10px;
+      color: var(--gold);
+    }
+    .rr-cylinder {
+      width: 210px; height: 210px; margin: 8px auto 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #384158 0%, #1d2332 72%, #111520 100%);
+      border: 5px solid #6b7694;
+      position: relative;
+      box-shadow: inset 0 0 22px rgba(0,0,0,0.65), 0 10px 26px rgba(0,0,0,0.45);
+      transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+    }
+    .rr-center {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 34px; height: 34px; border-radius: 50%;
+      background: #10131b; border: 3px solid #6b7694;
+    }
+    .rr-slot {
+      position: absolute; width: 46px; height: 46px; border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: #0f131d; border: 3px solid #525d7a;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.15rem; font-weight: 900; color: var(--muted);
+    }
+    .rr-slot.safe { background: #143628; border-color: var(--ok); color: var(--ok); }
+    .rr-slot.boom { background: linear-gradient(135deg, #ff3b3b, #ff9900); border-color: #fff; color: #fff; box-shadow: 0 0 22px rgba(255, 84, 84, 0.9); }
+    .rr-odds { text-align: center; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    .rr-players { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .rr-pbtn {
+      padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--line);
+      background: var(--surface-2); color: var(--ink); font: inherit; font-size: 0.85rem; font-weight: 800; cursor: pointer;
+    }
+    .rr-pbtn.active { background: var(--gold); border-color: var(--gold); color: #1c1304; }
+
+    .hidden { display: none !important; }
+    @media (min-width: 560px) {
+      .card-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>밥값 내기 게임 모음</h1>
+      <p class="subtitle">오늘 밥값, 과연 누가 쏠까요? 참가자 이름 넣고 골라 보세요!</p>
+    </header>
+
+    <section class="players-box">
+      <div class="players-head">
+        <span class="players-label" id="playerCountLabel">참가자 3명</span>
+        <button class="pill-toggle" id="resetPlayersBtn" type="button">기본 이름</button>
+      </div>
+      <div class="chip-list" id="chipList"></div>
+      <form class="add-row" id="addPlayerForm">
+        <input class="input" id="playerInput" type="text" maxlength="10" placeholder="이름 추가 (예: 철수)">
+        <button class="btn btn-gold" type="submit" style="min-height:44px;padding:0 16px;">추가</button>
+      </form>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="bomb" type="button">💣 폭탄</button>
+      <button class="tab" data-tab="race" type="button">🏇 경마</button>
+      <button class="tab" data-tab="card" type="button">💳 카드</button>
+      <button class="tab" data-tab="ladder" type="button">🪜 사다리</button>
+      <button class="tab" data-tab="rr" type="button">🎯 룰렛</button>
+    </nav>
+
+    <!-- Game 1: Bomb -->
+    <section class="stage" id="panel-bomb">
+      <div class="bomb-arena" id="bombArena">
+        <div class="bomb-center" id="bombCenter">
+          <div class="bomb-icon" id="bombIcon">💣</div>
+          <div class="bomb-timer" id="bombTimer">대기 중</div>
+        </div>
+      </div>
+      <div id="bombResult"></div>
+      <div class="controls">
+        <button class="btn btn-danger" id="bombStartBtn" type="button">💣 폭탄 돌리기 시작!</button>
+        <button class="btn btn-ghost" id="bombShuffleBtn" type="button">섞기</button>
+      </div>
+    </section>
+
+    <!-- Game 2: Horse Race -->
+    <section class="stage hidden" id="panel-race">
+      <div class="race-mode">
+        <button class="pill-toggle active" data-mode="last" type="button">꼴찌가 밥값 쏘기</button>
+        <button class="pill-toggle" data-mode="first" type="button">1등이 밥값 쏘기</button>
+      </div>
+      <div class="track" id="raceTrack"></div>
+      <div id="raceResult"></div>
+      <div class="controls">
+        <button class="btn btn-gold" id="raceStartBtn" type="button">🏇 출발!</button>
+        <button class="btn btn-ghost" id="raceShuffleBtn" type="button">섞기</button>
+      </div>
+    </section>
+
+    <!-- Game 3: Credit Card Pick -->
+    <section class="stage hidden" id="panel-card">
+      <div class="table-felt" id="cardTable">
+        <div class="card-grid" id="cardGrid"></div>
+        <div class="hand-actor" id="handActor" aria-hidden="true">🖐️</div>
+      </div>
+      <div id="cardResult"></div>
+      <div class="controls">
+        <button class="btn btn-gold" id="cardStartBtn" type="button">🖐️ 손으로 카드 뽑기!</button>
+        <button class="btn btn-ghost" id="cardShuffleBtn" type="button">섞기</button>
+      </div>
+    </section>
+    <!-- Game 4: Ladder -->
+    <section class="stage hidden" id="panel-ladder">
+      <p class="subtitle" style="text-align:center;margin:0 0 8px;">위에서 <strong>원하는 이름</strong>을 누르면 그 사람만 내려가요!<br><span style="font-size:0.78rem;">(선 사이 탭: 가로━ → ╲ → ╱ → 지움)</span></p>
+      <div class="ladder-wrap">
+        <div class="ladder-names" id="ladderNames"></div>
+        <svg class="ladder-svg" id="ladderSvg" viewBox="0 0 320 220" preserveAspectRatio="none"></svg>
+        <div class="ladder-outcomes" id="ladderOutcomes"></div>
+      </div>
+      <div id="ladderResult"></div>
+      <div class="controls" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn btn-ghost" id="ladderNameShuffleBtn" type="button">이름 섞기</button>
+        <button class="btn btn-ghost" id="ladderRungShuffleBtn" type="button">사다리 섞기</button>
+        <button class="btn btn-gold" id="ladderAllBtn" type="button" style="grid-column:1 / -1;">남은 사람 차례로 보기</button>
+      </div>
+    </section>
+    <!-- Game 5: Russian Roulette -->
+    <section class="stage hidden" id="panel-rr">
+      <div class="rr-turn" id="rrTurn">지금 차례: 성겸</div>
+      <div class="rr-players" id="rrPlayers"></div>
+      <div class="rr-odds" id="rrOdds">남은 칸 6개 · 당첨 확률 1/6</div>
+      <div class="rr-cylinder" id="rrCylinder"><div class="rr-center"></div></div>
+      <div id="rrResult"></div>
+      <div class="controls" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button class="btn btn-ghost" id="rrShuffleBtn" type="button">순서 섞기</button>
+        <button class="btn btn-ghost" id="rrReloadBtn" type="button">다시 장전</button>
+        <button class="btn btn-danger" id="rrPullBtn" type="button" style="grid-column:1 / -1;">🎯 돌리고 방아쇠 당기기!</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DEFAULT_PLAYERS = ["성겸", "예원", "금자"];
+    const STORE_PREFIX = "mealgame:p:";
+    const CARD_THEMES = [
+      { bg: "linear-gradient(135deg, #1e293b 0%, #0f172a 100%)", bank: "BLACK CARD", brand: "VISA" },
+      { bg: "linear-gradient(135deg, #0d5c46 0%, #083328 100%)", bank: "EMERALD PAY", brand: "MASTER" },
+      { bg: "linear-gradient(135deg, #8b1e3f 0%, #4b0f22 100%)", bank: "RUBY CLUB", brand: "VISA" },
+      { bg: "linear-gradient(135deg, #b8860b 0%, #6e4e05 100%)", bank: "GOLD MEMBER", brand: "AMEX" },
+      { bg: "linear-gradient(135deg, #1d4ed8 0%, #172554 100%)", bank: "SAPPHIRE", brand: "MASTER" },
+      { bg: "linear-gradient(135deg, #5b21b6 0%, #2e1065 100%)", bank: "ROYAL PASS", brand: "VISA" },
+      { bg: "linear-gradient(135deg, #334155 0%, #64748b 100%)", bank: "PLATINUM", brand: "MASTER" },
+      { bg: "linear-gradient(135deg, #be123c 0%, #701a75 100%)", bank: "PREMIUM", brand: "AMEX" }
+    ];
+    const HORSE_COLORS = ["#ef4444", "#3b82f6", "#f59e0b", "#10b981", "#a855f7", "#ec4899", "#06b6d4", "#f97316"];
+
+    let players = loadPlayers();
+    let cardOrder = [...players];
+    let raceMode = "last";
+    let bombRunning = false;
+    let raceRunning = false;
+    let cardRunning = false;
+    let ladderRungs = [];
+    let ladderHitIdx = 0;
+    let ladderRevealed = new Set();
+    let ladderAnimating = false;
+    let rrChambers = [];
+    let rrHitIdx = 0;
+    let rrTurnIdx = 0;
+    let rrAngle = 0;
+    let rrDone = false;
+    let rrRunning = false;
+
+    function loadPlayers() {
+      const list = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(STORE_PREFIX)) {
+          try {
+            const obj = JSON.parse(localStorage.getItem(k));
+            if (obj && obj.name) list.push({ id: k, order: obj.order || 0, name: obj.name });
+          } catch (e) {}
+        }
+      }
+      if (!list.length) return [...DEFAULT_PLAYERS];
+      return list.sort((a, b) => a.order - b.order).map(x => x.name);
+    }
+
+    function savePlayers() {
+      const keysToRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(STORE_PREFIX)) keysToRemove.push(k);
+      }
+      keysToRemove.forEach(k => localStorage.removeItem(k));
+      players.forEach((name, idx) => {
+        localStorage.setItem(STORE_PREFIX + idx, JSON.stringify({ name, order: idx }));
+      });
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function playBeep(freq, dur, vol = 0.08) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = playBeep._ctx || (playBeep._ctx = new AC());
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = freq < 160 ? "sawtooth" : "triangle";
+        o.frequency.value = freq;
+        g.gain.value = vol;
+        o.connect(g); g.connect(ctx.destination);
+        o.start();
+        o.stop(ctx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function showResult(id, label, name) {
+      document.getElementById(id).innerHTML = `
+        <div class="result-banner">
+          <div class="result-title">${esc(label)}</div>
+          <div class="result-name">🎉 ${esc(name)} 당첨!</div>
+        </div>`;
+    }
+
+    function renderPlayers() {
+      document.getElementById("playerCountLabel").textContent = `참가자 ${players.length}명`;
+      const chipList = document.getElementById("chipList");
+      chipList.innerHTML = players.map((p, i) =>
+        `<span class="chip">${esc(p)}${players.length > 2 ? `<button type="button" data-rm="${i}" aria-label="삭제">×</button>` : ""}</span>`
+      ).join("");
+      chipList.querySelectorAll("[data-rm]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (bombRunning || raceRunning || cardRunning) return;
+          players.splice(Number(btn.getAttribute("data-rm")), 1);
+          cardOrder = [...players];
+          savePlayers();
+          renderAll();
+        });
+      });
+    }
+
+    /* ---------- GAME 1: BOMB PASS ---------- */
+    function renderBomb() {
+      const arena = document.getElementById("bombArena");
+      arena.querySelectorAll(".player-node").forEach(n => n.remove());
+      const r = 112;
+      const cx = arena.clientWidth ? arena.clientWidth / 2 : 160;
+      const cy = 155;
+      players.forEach((p, i) => {
+        const angle = (-Math.PI / 2) + (i / players.length) * Math.PI * 2;
+        const x = cx + Math.cos(angle) * r;
+        const y = cy + Math.sin(angle) * r;
+        const node = document.createElement("div");
+        node.className = "player-node";
+        node.style.left = x + "px";
+        node.style.top = y + "px";
+        node.textContent = p;
+        node.dataset.idx = String(i);
+        arena.appendChild(node);
+      });
+    }
+
+    document.getElementById("bombStartBtn").addEventListener("click", () => {
+      if (bombRunning || players.length < 2) return;
+      bombRunning = true;
+      document.getElementById("bombResult").innerHTML = "";
+      const btn = document.getElementById("bombStartBtn");
+      btn.disabled = true;
+      const icon = document.getElementById("bombIcon");
+      const timerEl = document.getElementById("bombTimer");
+      icon.textContent = "💣";
+      icon.className = "bomb-icon tick";
+
+      const nodes = Array.from(document.querySelectorAll("#bombArena .player-node"));
+      nodes.forEach(n => n.className = "player-node");
+
+      let idx = Math.floor(Math.random() * players.length);
+      const totalDuration = 3400 + Math.random() * 2600;
+      const start = performance.now();
+
+      function step() {
+        const elapsed = performance.now() - start;
+        nodes.forEach((n, i) => n.classList.toggle("holding", i === idx));
+        playBeep(420 + (elapsed / totalDuration) * 380, 0.05, 0.06);
+
+        const ratio = elapsed / totalDuration;
+        if (ratio >= 1) {
+          icon.textContent = "💥";
+          icon.className = "bomb-icon boom";
+          timerEl.textContent = "펑!";
+          playBeep(110, 0.35, 0.14);
+          nodes[idx].className = "player-node exploded";
+          showResult("bombResult", "오늘 밥값 주인공", players[idx]);
+          bombRunning = false;
+          btn.disabled = false;
+          return;
+        }
+        timerEl.textContent = ratio > 0.72 ? "곧 터져요!" : "째깍째깍...";
+        idx = (idx + 1) % players.length;
+        const delay = ratio > 0.75 ? 95 : (ratio > 0.45 ? 140 : 210);
+        setTimeout(step, delay);
+      }
+      step();
+    });
+
+    /* ---------- GAME 2: HORSE RACE ---------- */
+    function renderRace() {
+      const track = document.getElementById("raceTrack");
+      track.innerHTML = `<div class="finish-line" aria-hidden="true"></div>` + players.map((p, i) => {
+        const col = HORSE_COLORS[i % HORSE_COLORS.length];
+        return `<div class="lane">
+          <span class="lane-name">${i + 1}번 ${esc(p)}</span>
+          <div class="horse" id="horse-${i}" style="left:2%;">
+            <span class="horse-sprite">🏇</span>
+            <span class="horse-tag" style="background:${col};">${i + 1}</span>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    document.querySelectorAll("[data-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        if (raceRunning) return;
+        raceMode = btn.getAttribute("data-mode");
+        document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b === btn));
+      });
+    });
+
+    document.getElementById("raceStartBtn").addEventListener("click", () => {
+      if (raceRunning || players.length < 2) return;
+      raceRunning = true;
+      document.getElementById("raceResult").innerHTML = "";
+      const btn = document.getElementById("raceStartBtn");
+      btn.disabled = true;
+
+      const pos = players.map(() => 2);
+      const finished = [];
+      const horseEls = players.map((_, i) => {
+        const el = document.getElementById(`horse-${i}`);
+        el.style.left = "2%";
+        el.classList.add("gallop");
+        return el;
+      });
+      playBeep(660, 0.14, 0.08);
+
+      const timer = setInterval(() => {
+        for (let i = 0; i < players.length; i++) {
+          if (finished.includes(i)) continue;
+          // Exciting bursts & occasional stumble
+          const boost = Math.random() < 0.14 ? 7.5 : (Math.random() < 0.12 ? 0.4 : 1.5 + Math.random() * 3.8);
+          pos[i] = Math.min(82, pos[i] + boost);
+          horseEls[i].style.left = pos[i].toFixed(1) + "%";
+          if (pos[i] >= 82) {
+            finished.push(i);
+            horseEls[i].classList.remove("gallop");
+          }
+        }
+        if (finished.length === players.length) {
+          clearInterval(timer);
+          const loserIdx = raceMode === "last" ? finished[finished.length - 1] : finished[0];
+          const label = raceMode === "last" ? `꼴찌로 들어온 ${loserIdx + 1}번 말` : `1등으로 들어온 ${loserIdx + 1}번 말`;
+          playBeep(523, 0.12, 0.09);
+          setTimeout(() => playBeep(659, 0.18, 0.09), 120);
+          showResult("raceResult", `${label} · 밥값 쏘기!`, players[loserIdx]);
+          raceRunning = false;
+          btn.disabled = false;
+        }
+      }, 110);
+    });
+
+    /* ---------- GAME 3: CREDIT CARD PICK ---------- */
+    function renderCards() {
+      const grid = document.getElementById("cardGrid");
+      grid.innerHTML = cardOrder.map((name, i) => {
+        const theme = CARD_THEMES[i % CARD_THEMES.length];
+        const last4 = String(1000 + ((name.charCodeAt(0) * 137 + i * 97) % 8999));
+        return `<div class="cc" data-card-idx="${i}" style="background:${theme.bg};">
+          <div class="cc-top">
+            <span class="cc-bank">${theme.bank}</span>
+            <span class="cc-nfc">)))</span>
+          </div>
+          <div class="cc-chip" aria-hidden="true"></div>
+          <div class="cc-num">•••• •••• •••• ${last4}</div>
+          <div class="cc-bottom">
+            <span class="cc-name">${esc(name)}</span>
+            <span class="cc-brand">${theme.brand}</span>
+          </div>
+        </div>`;
+      }).join("");
+      const hand = document.getElementById("handActor");
+      hand.className = "hand-actor";
+      hand.textContent = "🖐️";
+      hand.style.left = "50%";
+      hand.style.top = "118%";
+    }
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    document.getElementById("bombShuffleBtn").addEventListener("click", () => {
+      if (bombRunning || players.length < 2) return;
+      shuffleArray(players);
+      document.getElementById("bombResult").innerHTML = "";
+      const icon = document.getElementById("bombIcon");
+      const timerEl = document.getElementById("bombTimer");
+      icon.textContent = "💣";
+      icon.className = "bomb-icon tick";
+      timerEl.textContent = "섞는 중...";
+      playBeep(340, 0.06, 0.06);
+      renderBomb();
+      const nodes = document.querySelectorAll("#bombArena .player-node");
+      nodes.forEach((n, i) => {
+        n.style.transition = "transform 0.35s ease, left 0.35s ease, top 0.35s ease";
+        n.classList.add("holding");
+        setTimeout(() => n.classList.remove("holding"), 240);
+      });
+      setTimeout(() => {
+        if (!bombRunning) {
+          icon.className = "bomb-icon";
+          timerEl.textContent = "대기 중";
+        }
+      }, 900);
+    });
+
+    document.getElementById("raceShuffleBtn").addEventListener("click", () => {
+      if (raceRunning || players.length < 2) return;
+      shuffleArray(players);
+      document.getElementById("raceResult").innerHTML = "";
+      playBeep(340, 0.06, 0.06);
+      renderRace();
+    });
+
+    document.getElementById("cardShuffleBtn").addEventListener("click", () => {
+      if (cardRunning) return;
+      shuffleArray(cardOrder);
+      document.getElementById("cardResult").innerHTML = "";
+      playBeep(340, 0.06, 0.06);
+      renderCards();
+    });
+
+    document.getElementById("cardStartBtn").addEventListener("click", () => {
+      if (cardRunning || cardOrder.length < 2) return;
+      cardRunning = true;
+      document.getElementById("cardResult").innerHTML = "";
+      const startBtn = document.getElementById("cardStartBtn");
+      const shufBtn = document.getElementById("cardShuffleBtn");
+      startBtn.disabled = true; shufBtn.disabled = true;
+
+      const cards = Array.from(document.querySelectorAll("#cardGrid .cc"));
+      cards.forEach(c => c.className = "cc");
+
+      const table = document.getElementById("cardTable");
+      const tableRect = table.getBoundingClientRect();
+      const hand = document.getElementById("handActor");
+      hand.textContent = "🖐️";
+      hand.className = "hand-actor show";
+
+      const winnerIdx = Math.floor(Math.random() * cardOrder.length);
+      const steps = 6 + Math.floor(Math.random() * 4);
+      const sequence = [];
+      for (let s = 0; s < steps; s++) {
+        sequence.push(Math.floor(Math.random() * cardOrder.length));
+      }
+      sequence.push(winnerIdx);
+
+      let stepIdx = 0;
+      function moveHand() {
+        const targetIdx = sequence[stepIdx];
+        const cardEl = cards[targetIdx];
+        const rect = cardEl.getBoundingClientRect();
+        const x = rect.left - tableRect.left + rect.width / 2;
+        const y = rect.top - tableRect.top + rect.height / 2 + 16;
+
+        cards.forEach((c, idx) => c.classList.toggle("hovering", idx === targetIdx));
+        hand.style.left = x + "px";
+        hand.style.top = y + "px";
+        playBeep(460 + stepIdx * 28, 0.045, 0.05);
+
+        if (stepIdx === sequence.length - 1) {
+          // Dramatic pause, then grab!
+          setTimeout(() => {
+            hand.textContent = "✊";
+            hand.classList.add("grab");
+            cards.forEach((c, idx) => {
+              c.classList.remove("hovering");
+              if (idx === targetIdx) c.classList.add("picked");
+              else c.classList.add("dimmed");
+            });
+            playBeep(280, 0.08, 0.09);
+            setTimeout(() => {
+              playBeep(523, 0.12, 0.1);
+              setTimeout(() => playBeep(659, 0.2, 0.1), 110);
+              showResult("cardResult", "오늘 결제할 신용카드", `${cardOrder[winnerIdx]}님 카드`);
+              cardRunning = false;
+              startBtn.disabled = false; shufBtn.disabled = false;
+            }, 420);
+          }, 520);
+          return;
+        }
+        stepIdx++;
+        setTimeout(moveHand, 390);
+      }
+      setTimeout(moveHand, 120);
+    });
+
+    /* ---------- GAME 4: LADDER ---------- */
+    const LADDER_ROWS = 8;
+    const LADDER_COLORS = ["#f5b942", "#5b8cff", "#3ad29f", "#ff6b6b", "#c084fc", "#fb923c", "#22d3ee", "#f472b6"];
+
+    function buildLadderData() {
+      const n = players.length;
+      ladderRungs = [];
+      for (let r = 0; r < LADDER_ROWS; r++) {
+        const row = new Array(Math.max(0, n - 1)).fill(0);
+        for (let c = 0; c < n - 1; c++) {
+          if (c > 0 && row[c - 1]) continue;
+          if (Math.random() < 0.48) {
+            // Mix horizontal (1), backslash diagonal (2), slash diagonal (3)
+            const roll = Math.random();
+            row[c] = (r < LADDER_ROWS - 1 && roll < 0.22) ? 2 : ((r < LADDER_ROWS - 1 && roll < 0.44) ? 3 : 1);
+          }
+        }
+        ladderRungs.push(row);
+      }
+      if (n >= 2 && ladderRungs.every(row => row.every(v => !v))) {
+        ladderRungs[Math.floor(LADDER_ROWS / 2)][0] = 1;
+      }
+      ladderHitIdx = Math.floor(Math.random() * n);
+      ladderRevealed = new Set();
+    }
+
+    function traceLadderPath(startCol) {
+      let col = startCol;
+      const n = players.length;
+      const pts = [{ col, row: -0.5 }];
+      let r = 0;
+      while (r < LADDER_ROWS) {
+        pts.push({ col, row: r });
+        const right = col < n - 1 ? ladderRungs[r][col] : 0;
+        const left = col > 0 ? ladderRungs[r][col - 1] : 0;
+        if (right === 1) {
+          col += 1;
+          pts.push({ col, row: r });
+          r += 1;
+        } else if (left === 1) {
+          col -= 1;
+          pts.push({ col, row: r });
+          r += 1;
+        } else if (right === 2 && r < LADDER_ROWS - 1) {
+          // ╲ from (col, r) to (col+1, r+1)
+          col += 1;
+          r += 1;
+          pts.push({ col, row: r });
+          r += 1;
+        } else if (left === 3 && r < LADDER_ROWS - 1) {
+          // ╱ from (col, r) to (col-1, r+1)
+          col -= 1;
+          r += 1;
+          pts.push({ col, row: r });
+          r += 1;
+        } else {
+          r += 1;
+        }
+      }
+      pts.push({ col, row: LADDER_ROWS - 0.5 });
+      return { endCol: col, pts };
+    }
+
+    function renderLadder() {
+      const n = players.length;
+      if (ladderRungs.length !== LADDER_ROWS || (ladderRungs[0] && ladderRungs[0].length !== Math.max(0, n - 1))) {
+        buildLadderData();
+      }
+      const namesEl = document.getElementById("ladderNames");
+      const outEl = document.getElementById("ladderOutcomes");
+      namesEl.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+      outEl.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`;
+
+      namesEl.innerHTML = players.map((p, i) =>
+        `<button type="button" class="ladder-btn ${ladderRevealed.has(i) ? "active" : ""}" data-lstart="${i}">${esc(p)}</button>`
+      ).join("");
+
+      const revealedEnds = new Set();
+      let loserName = null;
+      ladderRevealed.forEach(s => {
+        const res = traceLadderPath(s);
+        revealedEnds.add(res.endCol);
+        if (res.endCol === ladderHitIdx) loserName = players[s];
+      });
+
+      outEl.innerHTML = players.map((_, i) => {
+        const showHit = i === ladderHitIdx && (revealedEnds.has(i) || ladderRevealed.size === n);
+        const label = showHit ? "🍽️ 밥값!" : (revealedEnds.has(i) ? "통과" : "?");
+        return `<div class="ladder-end ${showHit ? "hit" : ""}">${label}</div>`;
+      }).join("");
+
+      const W = 320, H = 220;
+      const colX = c => (n === 1 ? W / 2 : (W / (n * 2)) * (c * 2 + 1));
+      const rowY = r => 16 + ((r + 0.5) / LADDER_ROWS) * (H - 32);
+
+      let svg = "";
+      for (let c = 0; c < n; c++) {
+        svg += `<line x1="${colX(c)}" y1="6" x2="${colX(c)}" y2="${H - 6}" stroke="#394463" stroke-width="4" stroke-linecap="round"/>`;
+      }
+      for (let r = 0; r < LADDER_ROWS; r++) {
+        const y = rowY(r);
+        const yNext = r < LADDER_ROWS - 1 ? rowY(r + 1) : y;
+        for (let c = 0; c < n - 1; c++) {
+          const x1 = colX(c), x2 = colX(c + 1);
+          const v = ladderRungs[r][c] || 0;
+          if (v === 1) {
+            svg += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#7e92c8" stroke-width="4.5" stroke-linecap="round"/>`;
+          } else if (v === 2 && r < LADDER_ROWS - 1) {
+            svg += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${yNext}" stroke="#f5b942" stroke-width="4.5" stroke-linecap="round"/>`;
+          } else if (v === 3 && r < LADDER_ROWS - 1) {
+            svg += `<line x1="${x2}" y1="${y}" x2="${x1}" y2="${yNext}" stroke="#3ad29f" stroke-width="4.5" stroke-linecap="round"/>`;
+          } else {
+            svg += `<line x1="${x1 + 8}" y1="${y}" x2="${x2 - 8}" y2="${y}" stroke="rgba(255,255,255,0.12)" stroke-width="2" stroke-dasharray="3 4"/>`;
+          }
+          svg += `<line x1="${x1 + 4}" y1="${y}" x2="${x2 - 4}" y2="${y}" stroke="transparent" stroke-width="22" style="cursor:pointer;" data-rung="${r},${c}"/>`;
+        }
+      }
+      ladderRevealed.forEach(s => {
+        const { pts } = traceLadderPath(s);
+        const color = LADDER_COLORS[s % LADDER_COLORS.length];
+        const d = pts.map(p => `${colX(p.col).toFixed(1)},${Math.max(4, Math.min(H - 4, rowY(p.row))).toFixed(1)}`).join(" ");
+        svg += `<polyline fill="none" stroke="${color}" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" points="${d}" style="pointer-events:none;"/>`;
+      });
+      const svgEl = document.getElementById("ladderSvg");
+      svgEl.innerHTML = svg;
+      svgEl.querySelectorAll("[data-rung]").forEach(el => {
+        el.addEventListener("click", () => {
+          const [r, c] = el.getAttribute("data-rung").split(",").map(Number);
+          const row = ladderRungs[r];
+          const cur = row[c] || 0;
+          const blocked = (c > 0 && row[c - 1]) || (c < row.length - 1 && row[c + 1]);
+          if (cur === 0 && blocked) return;
+          // Cycle: empty(0) -> horiz(1) -> ╲(2) -> ╱(3) -> empty(0)
+          const maxState = r < LADDER_ROWS - 1 ? 3 : 1;
+          row[c] = cur >= maxState ? 0 : cur + 1;
+          ladderRevealed.clear();
+          playBeep(360 + row[c] * 95, 0.05, 0.05);
+          renderLadder();
+        });
+      });
+
+      if (loserName) {
+        showResult("ladderResult", "사다리 당첨! 오늘 밥값 주인공", loserName);
+      } else {
+        document.getElementById("ladderResult").innerHTML = "";
+      }
+
+      namesEl.querySelectorAll("[data-lstart]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (ladderAnimating) return;
+          const i = Number(btn.getAttribute("data-lstart"));
+          if (ladderRevealed.has(i)) return;
+          animateLadderDrop(i);
+        });
+      });
+    }
+
+    function animateLadderDrop(startIdx, onDone) {
+      ladderAnimating = true;
+      const n = players.length;
+      const W = 320, H = 220;
+      const colX = c => (n === 1 ? W / 2 : (W / (n * 2)) * (c * 2 + 1));
+      const rowY = r => 16 + ((r + 0.5) / LADDER_ROWS) * (H - 32);
+      const { pts } = traceLadderPath(startIdx);
+      const coords = pts.map(p => ({ x: colX(p.col), y: Math.max(4, Math.min(H - 4, rowY(p.row))) }));
+      const color = LADDER_COLORS[startIdx % LADDER_COLORS.length];
+
+      const svgEl = document.getElementById("ladderSvg");
+      const NS = "http://www.w3.org/2000/svg";
+      const trail = document.createElementNS(NS, "polyline");
+      trail.setAttribute("fill", "none");
+      trail.setAttribute("stroke", color);
+      trail.setAttribute("stroke-width", "6");
+      trail.setAttribute("stroke-linejoin", "round");
+      trail.setAttribute("stroke-linecap", "round");
+      svgEl.appendChild(trail);
+
+      const dot = document.createElementNS(NS, "circle");
+      dot.setAttribute("r", "10");
+      dot.setAttribute("fill", "#fff");
+      dot.setAttribute("stroke", color);
+      dot.setAttribute("stroke-width", "4.5");
+      dot.setAttribute("cx", coords[0].x.toFixed(1));
+      dot.setAttribute("cy", coords[0].y.toFixed(1));
+      svgEl.appendChild(dot);
+
+      const btn = document.querySelector(`[data-lstart="${startIdx}"]`);
+      if (btn) btn.classList.add("active");
+
+      const segMs = 380;
+      let seg = 0;
+      let elapsed = 0;
+      const tickMs = 20;
+      const settled = [`${coords[0].x.toFixed(1)},${coords[0].y.toFixed(1)}`];
+      playBeep(420, 0.04, 0.05);
+
+      const iv = setInterval(() => {
+        elapsed += tickMs;
+        const a = coords[seg], b = coords[seg + 1];
+        const t = Math.min(1, elapsed / segMs);
+        const x = a.x + (b.x - a.x) * t;
+        const y = a.y + (b.y - a.y) * t;
+        dot.setAttribute("cx", x.toFixed(1));
+        dot.setAttribute("cy", y.toFixed(1));
+        trail.setAttribute("points", [...settled, `${x.toFixed(1)},${y.toFixed(1)}`].join(" "));
+
+        if (t >= 1) {
+          settled.push(`${b.x.toFixed(1)},${b.y.toFixed(1)}`);
+          seg++;
+          elapsed = 0;
+          if (seg >= coords.length - 1) {
+            clearInterval(iv);
+            dot.remove();
+            ladderRevealed.add(startIdx);
+            ladderAnimating = false;
+            const res = traceLadderPath(startIdx);
+            if (res.endCol === ladderHitIdx) {
+              playBeep(220, 0.14, 0.11);
+              setTimeout(() => playBeep(165, 0.25, 0.12), 130);
+            } else {
+              playBeep(587, 0.09, 0.08);
+              setTimeout(() => playBeep(784, 0.13, 0.08), 90);
+            }
+            renderLadder();
+            if (onDone) onDone();
+          } else {
+            playBeep(420 + seg * 32, 0.04, 0.05);
+          }
+        }
+      }, tickMs);
+    }
+
+    document.getElementById("ladderAllBtn").addEventListener("click", () => {
+      if (ladderAnimating) return;
+      const pending = [];
+      for (let i = 0; i < players.length; i++) {
+        if (!ladderRevealed.has(i)) pending.push(i);
+      }
+      if (!pending.length) return;
+      let k = 0;
+      function next() {
+        if (k >= pending.length) return;
+        const idx = pending[k++];
+        animateLadderDrop(idx, () => setTimeout(next, 260));
+      }
+      next();
+    });
+
+    document.getElementById("ladderNameShuffleBtn").addEventListener("click", () => {
+      if (ladderAnimating) return;
+      shuffleArray(players);
+      ladderRevealed.clear();
+      playBeep(380, 0.06, 0.06);
+      renderAll();
+    });
+
+    document.getElementById("ladderRungShuffleBtn").addEventListener("click", () => {
+      if (ladderAnimating) return;
+      buildLadderData();
+      playBeep(300, 0.06, 0.06);
+      renderLadder();
+    });
+
+    /* ---------- GAME 5: RUSSIAN ROULETTE ---------- */
+    function initRR() {
+      const size = Math.max(6, players.length);
+      rrChambers = new Array(size).fill("ready");
+      rrHitIdx = Math.floor(Math.random() * size);
+      rrTurnIdx = 0;
+      rrDone = false;
+      rrAngle = 0;
+      document.getElementById("rrResult").innerHTML = "";
+    }
+
+    function renderRR() {
+      if (!rrChambers.length) initRR();
+      const size = rrChambers.length;
+      const remain = rrChambers.filter(s => s === "ready").length;
+      const curName = players[rrTurnIdx % players.length] || "";
+      document.getElementById("rrTurn").textContent = rrDone ? "게임 종료!" : `지금 차례: ${curName}`;
+      document.getElementById("rrOdds").textContent = rrDone
+        ? "다시 장전을 눌러 새 판을 시작하세요!"
+        : `남은 칸 ${remain}개 · 밥값 당첨 확률 1/${remain}`;
+
+      const pBox = document.getElementById("rrPlayers");
+      pBox.innerHTML = players.map((p, i) =>
+        `<button type="button" class="rr-pbtn ${i === (rrTurnIdx % players.length) && !rrDone ? "active" : ""}" data-rrp="${i}">${esc(p)}</button>`
+      ).join("");
+      pBox.querySelectorAll("[data-rrp]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (rrRunning || rrDone) return;
+          rrTurnIdx = Number(btn.getAttribute("data-rrp"));
+          renderRR();
+        });
+      });
+
+      const cyl = document.getElementById("rrCylinder");
+      cyl.style.transform = `rotate(${rrAngle}deg)`;
+      cyl.querySelectorAll(".rr-slot").forEach(el => el.remove());
+      const R = 68, cx = 100, cy = 100;
+      for (let i = 0; i < size; i++) {
+        const ang = (-Math.PI / 2) + (i / size) * Math.PI * 2;
+        const x = cx + Math.cos(ang) * R;
+        const y = cy + Math.sin(ang) * R;
+        const st = rrChambers[i];
+        const el = document.createElement("div");
+        el.className = "rr-slot" + (st === "safe" ? " safe" : (st === "boom" ? " boom" : ""));
+        el.style.left = x + "px";
+        el.style.top = y + "px";
+        el.textContent = st === "safe" ? "💦" : (st === "boom" ? "💥" : "?");
+        cyl.appendChild(el);
+      }
+      document.getElementById("rrPullBtn").disabled = rrDone || rrRunning;
+    }
+
+    document.getElementById("rrPullBtn").addEventListener("click", () => {
+      if (rrRunning || rrDone) return;
+      const readyIdxs = rrChambers.map((s, i) => s === "ready" ? i : -1).filter(i => i >= 0);
+      if (!readyIdxs.length) return;
+      rrRunning = true;
+      document.getElementById("rrPullBtn").disabled = true;
+      const pick = readyIdxs[Math.floor(Math.random() * readyIdxs.length)];
+      rrAngle += 360 + Math.floor(Math.random() * 180);
+      document.getElementById("rrCylinder").style.transform = `rotate(${rrAngle}deg)`;
+      playBeep(360, 0.06, 0.07);
+      setTimeout(() => playBeep(440, 0.06, 0.07), 180);
+      setTimeout(() => playBeep(520, 0.06, 0.07), 340);
+
+      setTimeout(() => {
+        const shooter = players[rrTurnIdx % players.length];
+        if (pick === rrHitIdx) {
+          rrChambers[pick] = "boom";
+          rrDone = true;
+          playBeep(110, 0.36, 0.14);
+          showResult("rrResult", "빵!! 오늘 밥값 당첨", shooter);
+        } else {
+          rrChambers[pick] = "safe";
+          playBeep(660, 0.12, 0.08);
+          document.getElementById("rrResult").innerHTML =
+            `<div class="result-banner" style="border-color:var(--ok);background:rgba(58,210,159,0.16);"><div class="result-title" style="color:var(--ok);">딸깍! 안전 통과</div><div class="result-name" style="font-size:1.3rem;">${esc(shooter)}님 생존!</div></div>`;
+          rrTurnIdx = (rrTurnIdx + 1) % players.length;
+        }
+        rrRunning = false;
+        renderRR();
+      }, 650);
+    });
+
+    document.getElementById("rrShuffleBtn").addEventListener("click", () => {
+      if (rrRunning) return;
+      shuffleArray(players);
+      rrTurnIdx = 0;
+      playBeep(380, 0.06, 0.06);
+      renderAll();
+    });
+
+    document.getElementById("rrReloadBtn").addEventListener("click", () => {
+      if (rrRunning) return;
+      initRR();
+      playBeep(300, 0.07, 0.06);
+      renderRR();
+    });
+
+    /* ---------- WIRING ---------- */
+    function renderAll() {
+      renderPlayers();
+      renderBomb();
+      renderRace();
+      renderCards();
+      renderLadder();
+      renderRR();
+    }
+
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        if (bombRunning || raceRunning || cardRunning || ladderAnimating || rrRunning) return;
+        const target = tab.getAttribute("data-tab");
+        document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t === tab));
+        ["bomb", "race", "card", "ladder", "rr"].forEach(id => {
+          document.getElementById(`panel-${id}`).classList.toggle("hidden", id !== target);
+        });
+        if (target === "bomb") renderBomb();
+        if (target === "ladder") renderLadder();
+        if (target === "rr") renderRR();
+      });
+    });
+
+    document.getElementById("addPlayerForm").addEventListener("submit", e => {
+      e.preventDefault();
+      if (bombRunning || raceRunning || cardRunning) return;
+      const inp = document.getElementById("playerInput");
+      const name = inp.value.trim();
+      if (!name || players.length >= 8) return;
+      players.push(name);
+      cardOrder = [...players];
+      savePlayers();
+      inp.value = "";
+      renderAll();
+    });
+
+    document.getElementById("resetPlayersBtn").addEventListener("click", () => {
+      if (bombRunning || raceRunning || cardRunning) return;
+      players = [...DEFAULT_PLAYERS];
+      cardOrder = [...players];
+      savePlayers();
+      renderAll();
+    });
+
+    window.addEventListener("resize", () => {
+      if (!document.getElementById("panel-bomb").classList.contains("hidden")) renderBomb();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
