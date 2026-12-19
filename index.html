@@ -1294,6 +1294,10 @@
       if (!document.getElementById("panel-bomb").classList.contains("hidden")) renderBomb();
     });
 
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
     renderAll();
   </script>
 </body>
